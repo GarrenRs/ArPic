@@ -1,0 +1,407 @@
+خرائط الصفحات (High-level routes)
+
+/ — الصفحة الرئيسية (Library Grid)
+
+/about — عن المشروع / الرؤية
+
+/category/:categoryId — صفحة فئة (عرض 15 بطاقة)
+
+/paradox/:paradoxId — صفحة التناقض التفصيلية (Module page)
+
+/blog — المدونة التحليلية العامة
+
+/dashboard — لوحة المستخدم (بعد تسجيل الدخول)
+
+/auth/login — تسجيل دخول
+
+/auth/register — تسجيل حساب / اشتراك
+
+/admin — لوحة المشرف (CMS)
+
+/api/* — واجهات برمجية للخلفية
+
+الصفحة الرئيسية (Landing / Library)
+
+هيدر ثابت: شعار Codexx ذهبي، شريط بحث، روابط الفئات، زر تسجيل / لوحة المستخدم.
+
+بانر رئيسي بصري: إطار فيديو ريلز ذهبي على خلفية سوداء + CTA (اختبر تناقضك الآن).
+
+شبكة البطاقات (Grid): بطاقات لكل من الـ90 عنوانًا — العنوان، سطر وصف مختصر، أيقونة الفئة، زر عرض.
+
+قسم اقتراحات (Trending / New / For You) مدمج مع نتائج اختبار سريع.
+
+فوتر: روابط، سياسة الخصوصية، تواصل.
+
+صفحة الفئة
+
+شريط فئة مع وصف قصير ونغمة الفئة.
+
+شبكة 15 بطاقة (عنوان + تلخيص) مع فلتر (popular, new, intensity).
+
+صفحة التناقض (/paradox/:paradoxId) — العنصر المركزي
+
+أقسام مرئية بالترتيب:
+
+Hero: عنوان كبير، سطر توصيف، أيقونات المشاركة، زر اختبار سريع. (على خلفية سوداء، إطار ذهبي مركزي عرضي لعرض صورة/فيديو).
+
+Narrative (السرد): النص الروائي/التأملي الكامل.
+
+Psych Breakdown (التحليل النفسي): نقاط مختصرة ومنظمة بنقاط مرقمة.
+
+Transformation Map: تمارين يومية/أسبوعية/شهرية (قوائم قابلة للتوسيع).
+
+Micro Test: تست من 4–6 أسئلة، زر عرض النتائج وAdd to Dashboard.
+
+Resources: كتب/موسيقى/مقاطع صوتية (links/download).
+
+Related Paradoxes: عرض بطاقات مرتبطة.
+
+Comments / Community (اختياري للمسجلين).
+
+لوحة المستخدم (/dashboard)
+
+لوحة ملخص: تناقضاتك المكتشفة، تقدم التمارين، نقاط Gamification.
+
+صفحة لكل تناقض تمت إضافته: سجل التمارين والنتائج.
+
+إعدادات الحساب واشتراك Premium.
+
+لوحة المشرف / CMS (/admin)
+
+إدارة التناقضات (CRUD)
+
+محرر المحتوى (WYSIWYG أو Markdown)
+
+محرر الاختبارات (Test Builder)
+
+إدارة المستخدمين والتحليلات
+
+قوائم النشر (Draft / Review / Publish)
+
+إدارة البريد والنشرات
+
+مواصفات التطوير التقنية (Technical Specs)
+مقترح التكنولوجيا (Stack)
+
+Frontend: React (V18) + Next.js (SSR/SSG لِـ SEO)
+
+Styling: Tailwind CSS مع تكامل مخصص للألوان الذهبية الداكنة + تحميل خط Cairo عن طريق @font-face أو Google Fonts (إن كان متاحًا محليًا).
+
+State management: React Query أو SWR للـ data fetching.
+
+Backend: Node.js + Express أو Fastify (API layer).
+
+Database: PostgreSQL (مخطط منظم للـ Modules + Users + Tests)؛ خيار بديل: MongoDB إن كانت المرونة مطلوبة.
+
+Auth: JWT + OAuth (Google, Apple)؛ إدارة جلسات عبر HttpOnly cookies.
+
+Storage (صور/فيديو): S3-compatible (AWS S3, DigitalOcean Spaces)
+
+Search / Indexing: Elasticsearch أو Algolia للبحث السريع والفلترة.
+
+Mail: SendGrid أو Mailgun أو خدمات SMTP موثوقة.
+
+CI/CD: GitHub Actions → Deploy to Vercel (Frontend) + Dockerized Backend on AWS ECS / DigitalOcean App Platform / Render.
+
+Analytics: Google Analytics 4 + Hotjar (heatmaps) + server logs.
+
+Monitoring: Sentry (errors), Prometheus/Grafana (optional).
+
+بنية البيانات المقترحة (DB schema – high level)
+
+tables:
+
+users
+
+id (uuid), email, password_hash, name, role (user/editor/admin), created_at, last_login, preferences, subscription_status
+
+paradoxes
+
+id, slug, title, category_id, narrative_markdown, psych_breakdown_json, transform_map_json, resources_json, hero_asset_url, draft(boolean), published_at
+
+categories
+
+id, name, tone, description
+
+micro_tests
+
+id, paradox_id, questions_json, scoring_rules_json
+
+user_results
+
+id, user_id, paradox_id, answers_json, score, created_at
+
+user_progress
+
+id, user_id, paradox_id, completed_tasks_json, points
+
+media
+
+id, url, type, paradox_id, alt_text
+
+email_logs
+
+id, user_id, template, status, sent_at
+
+audit_logs
+
+id, actor_id, action, target, metadata, created_at
+
+ملاحظة: استخدم JSONB في PostgreSQL للـ *_json لمرونة المحتوى.
+
+واجهات برمجيّة مقترحة (API endpoints — examples)
+
+Auth
+
+POST /api/auth/register — { name, email, password } -> { user, token }
+
+POST /api/auth/login — { email, password } -> { token }
+
+POST /api/auth/logout — invalidate token / cookie
+
+Paradoxes
+
+GET /api/paradoxes — list with filters (category, search, trending)
+
+GET /api/paradoxes/:slug — get single paradox (includes micro_test meta)
+
+POST /api/paradoxes — create (admin)
+
+PUT /api/paradoxes/:id — update (admin)
+
+Tests & Dashboard
+
+POST /api/paradoxes/:id/test — submit answers -> returns score+analysis
+
+GET /api/users/:id/dashboard — returns user progress & recommendations
+
+Admin
+
+GET /api/admin/drafts
+
+POST /api/admin/publish/:id
+
+Email
+
+POST /api/email/send — trigger for transactional mails (welcome, results)
+
+المتطلبات غير الوظيفية (NFRs)
+
+SEO: SSR/SSG للصفحات الأساسية، canonical tags، structured data (JSON-LD) لكل صفحة paradox.
+
+Performance: لود الـHero بصور WebP، lazy load للصور، caching على CDN (Vercel/Cloudflare).
+
+Security: Rate limiting, input validation (server-side), XSS protection, CSRF tokens، تشفير كلمات المرور (bcrypt/argon2).
+
+Accessibility: WCAG AA compliance (contrast, aria labels, keyboard nav).
+
+Localization: دعم RTL (عربي) وLTR (إنجليزي) — Cairo للنسخة العربية.
+
+Backups: نسخة يومية من DB + النسخة الشهرية الاحتياطية.
+
+تطوير وتوزيع (Delivery & DevOps)
+
+Repo structure: frontend/, backend/, infrastructure/ (IaC: Terraform أو Pulumi)
+
+Branching: trunk-based or git-flow (feature branches)
+
+CI: run tests, lint, build — then deploy to staging.
+
+Staging environment mirror لـ production (secrets management via Vault/Env).
+
+مخطط الرسائل البريدية (Email Flow)
+
+جميع الرسائل تستخدم قالب ذهبي-داكن متوافق مع الهوية، خط Cairo للعربية، subject مختصر وجاذب.
+
+1. Welcome Flow (Drip on signup)
+
+Email 1 — Welcome & Quick Start ( فور التسجيل )
+
+محتوى: شكر، ما الذي تتوقعه، زر: "ابدأ باختبار سريع"
+
+Email 2 — How it works (بعد 24 ساعة)
+
+شرح آلية الـParadox Profile، كيف تستخدم الـDashboard.
+
+Email 3 — Top 3 paradoxes to explore (بعد 72 ساعة)
+
+اقتراحات مخصصة بناءً على بيانات أولية أو اختبارات.
+
+Email 4 — Invite to Community / Social (بعد 7 أيام)
+
+CTA للانضمام للمجتمع أو متابعة حسابات التواصل.
+
+2. Weekly Nurture (Newsletter)
+
+إرسالات أسبوعية:
+
+موضوع: "تناقض الأسبوع" — مقال + تمرين قصير + موسيقى مقترحة (مدة 3 دقائق)
+
+هدف: إبقاء المستخدم متفاعلًا وبناء عادة.
+
+3. Triggered Emails (Transactional / Behavioral)
+
+نتائج اختبار: تقرير مختصر + دعوة للاشتراك في التحليل المعمق (Premium).
+
+تذكير تمرين: إن لم يُسجّل المستخدم التمرين في 3 أيام.
+
+بطاقة إنجاز: عند إكمال عادة شهرية — إرسال شهادة رقمية أو شارة.
+
+4. Conversion Funnel (Free → Premium)
+
+Day 0: عرض ترويجي للـPremium (خصم أول 7 أيام).
+
+Day 7: بيانات ملخصة لمدى الفائدة (براهين اجتماعية).
+
+Day 14: محتوى مقطع مدفوع مجاني لمدة 5 دقائق.
+
+Day 21: عرض خاص للترقية + دعوة لجلسة تحليل آلي مجانية.
+
+5. Re-engagement
+
+ارسال بعد 30 يوماً من عدم نشاط: “اشتقنا لك — اكتشف تناقض جديد” مع CTA إختبار سريع.
+
+حملات موسمية (نهاية السنة — مراجعة ذاتية).
+
+6. Technical requirements for email
+
+Templates: HTML responsive + localized Arabic/English.
+
+Sending domain: authenticated (SPF, DKIM, DMARC).
+
+Analytics: track opens, clicks, conversions.
+
+Unsubscribe link and GDPR/CPRA compliance.
+
+وصف القالب الثابت لكل صفحات التناقضات (Template)
+
+القالب يُستخدم في كل paradox page مع إمكانات تخصيص الحقول في الـCMS.
+
+Structure (order + components)
+
+Hero Block
+
+Fields: title, subtitle, hero_image/video_url, tone_tag, slug
+
+UI: large H1 Cairo Bold (R -> L)، subtitle Cairo Regular، CTA: اختبار قصير، زر مشاركة.
+
+Visual: إطار ذهبي مركزي يضم الوسائط (خلفية سوداء).
+
+Narrative Block
+
+Fields: narrative_markdown (supports headings, italics, blockquote)
+
+UI: full-width text reader-friendly line-height 1.8.
+
+Psych Breakdown Block
+
+Fields: origins (list), triggers (list), behavioral_effects (list), cognitive_patterns (list)
+
+UI: two-column on desktop (text + icon), single column on mobile.
+
+Transformation Map Block
+
+Fields: daily_exercise (string/steps), weekly_habit (string), monthly_action (string), book_recommendation, audio_track
+
+UI: cards with checkboxes (if user logged in, can mark complete).
+
+Micro Test Block
+
+Fields: test_questions (array), scoring_rules (json)
+
+UI: interactive quiz widget — progress indicator, accessible labels.
+
+Resources Block
+
+Fields: links[] (type, title, url, note)
+
+UI: small tiles with external link icon.
+
+Related Paradoxes Block
+
+Algorithm: tag similarity + category match.
+
+UI: horizontal carousel of cards.
+
+Call-to-Action Block
+
+Fields: cta_text, cta_url (subscribe / take full assessment)
+
+UI: full-width golden button.
+
+Footer/Comments
+
+Fields: allow_comments (bool), moderation_flag
+
+UI: comments visible to logged-in users; moderation queue in Admin.
+
+Design tokens / styles
+
+Primary bg: #0B0B0B (black matte)
+
+Primary accent: #A67C00 (golden dark) — used for borders, CTAs, icons.
+
+Neutral text: #EAE6E1 (light warm)
+
+Cairo font: H1 48px (desktop), H2 32px, body 18px.
+
+Spacing: comfortable padding (desktop 48px sections).
+
+Accessibility: ensure color contrast AA (use light text on dark bg).
+
+Component behavior
+
+All long texts use read-mode with adjustable text-size for accessibility.
+
+Media in Hero: autoplay muted (if video), lazy-load, user can expand to full-screen.
+
+Quiz: client-side validation + server-side scoring to avoid tampering.
+
+Bookmark/Save: users can save paradox to their Dashboard via API POST /api/users/:id/save.
+
+SEO & Structured Data
+
+Each page includes JSON-LD:
+
+@type: Article
+
+headline, description, author, datePublished, image
+
+Open Graph tags + Twitter card.
+
+مرفقات تنفيذية صغيرة (قابلة للنسخ السريع)
+1) Example JSON for a Paradox (template)
+
+{
+  "id":"paradox-001",
+  "title":"الصامت الصاخب",
+  "slug":"silent-loud",
+  "category":"self",
+  "narrative_markdown":"هُوَ الَّذي لا يَتَكَلَّمُ كَثِيرًا...",
+  "psych_breakdown":{
+    "origins":["تجارب الطفولة","مكافآت الصمت"],
+    "triggers":["مواقف اجتماعية مكتظة","إحساس بالنقد"],
+    "behaviors":["الانفعال الداخلي","التسامي عبر الصمت"]
+  },
+  "transform_map":{
+    "daily_exercise":"ممارسة 5 دقائق من التنفس الواعي قبل الدخول لمجموعة",
+    "weekly_habit":"مشاركة فكرة واحدة في محادثة اجتماعية",
+    "monthly_action":"تحدي التحدث لمدة 3 دقائق في لقاء عام"
+  },
+  "micro_test":[
+    {"q":"أشعر بالراحة عند الصمت الجماعي","type":"scale","scale":[1,5]},
+    {"q":"أجد أن كلماتي لها وزن أقل من حاجتي","type":"scale","scale":[1,5]}
+  ],
+  "hero_asset_url":"https://cdn.example.com/assets/silent_loud_hero.webp",
+  "published_at":"2025-11-14T12:00:00Z"
+}
+
+
+2) Example API payload for test submission
+
+
+POST /api/paradoxes/paradox-001/test
+{
+  "userId":"user-123",
+  "answers":[4,5]
+}
